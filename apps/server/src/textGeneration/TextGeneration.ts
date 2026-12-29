@@ -29,6 +29,8 @@ export type {
   CommitMessageGenerationResult,
   PrContentGenerationInput,
   PrContentGenerationResult,
+  PromptSuggestionGenerationInput,
+  PromptSuggestionGenerationResult,
   ReviewGuideGenerationInput,
   ReviewGuideGenerationResult,
   ThreadTitleGenerationInput,
@@ -47,6 +49,7 @@ type TextGenerationOp =
   | "generateBranchName"
   | "generateThreadTitle"
   | "generateReviewGuide"
+  | "generatePromptSuggestion"
   | "generateTranscriptionPostProcessing";
 
 const resolveInstance = (
@@ -116,6 +119,13 @@ export const make = Effect.gen(function* () {
           (selected.status === "error" &&
             (!selected.installed || selected.auth.status === "unauthenticated"))));
     if (unusable || exhaustedUsageWindow(selected, now, selection.model)) {
+      // Optional, and sent only where the user chose: another model would spend a plan they didn't pick.
+      if (operation === "generatePromptSuggestion") {
+        return yield* new TextGenerationError({
+          operation,
+          detail: "The prompt suggestion model is unavailable.",
+        });
+      }
       const settings = yield* serverSettings.getSettings.pipe(
         Effect.mapError(
           (cause) =>
@@ -219,6 +229,17 @@ export const make = Effect.gen(function* () {
         (service, modelSelection) => service.generateReviewGuide({ ...input, modelSelection }),
       );
     }),
+    generatePromptSuggestion: Effect.fn("TextGeneration.generatePromptSuggestion")(
+      function (input) {
+        return generate(
+          "generatePromptSuggestion",
+          input.modelSelection,
+          input.projectId,
+          (service, modelSelection) =>
+            service.generatePromptSuggestion({ ...input, modelSelection }),
+        );
+      },
+    ),
     generateTranscriptionPostProcessing: Effect.fn(
       "TextGeneration.generateTranscriptionPostProcessing",
     )(function (input) {

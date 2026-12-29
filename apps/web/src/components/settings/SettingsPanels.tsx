@@ -73,6 +73,7 @@ import { useScopedModelDisabledReason } from "./useScopedModelAvailability";
 import { useOptionalSettingsScope, useSettingsScope } from "./SettingsScopeContext";
 import { localSidebarRowLayoutSetAt } from "../../hooks/useDefaultTheme";
 import { ProjectDefaultsSettings } from "./ProjectDefaultsSettings";
+import { PromptSuggestionModelRow } from "./PromptSuggestionModelRow";
 import { ThreadTitleInstructionsSettings } from "./ThreadTitleInstructionsSettings";
 import { SnoozePresetsRow, sameSnoozePresets } from "./SnoozePresetsSettings";
 import { useDesktopUpdateState, useRunningAppVersion } from "../../state/desktopUpdate";
@@ -2518,6 +2519,9 @@ export function ThreadsSettingsPanel() {
           }
         />
         <PromptSuggestionsRow />
+        {hasServerTargets && settings.promptSuggestionsEnabled ? (
+          <PromptSuggestionModelRow />
+        ) : null}
         <AdvancedSettings
           targetIds={[setting("thread-title-instructions").id, setting("response-streaming").id]}
         >

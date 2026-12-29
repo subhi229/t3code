@@ -459,6 +459,7 @@ const makeProviderAdapter = Effect.fnUntraced(function* (
     readonly beforeOpen?: (input: {
       readonly providerSessionId: ProviderSessionId;
       readonly initialProviderItemIdentityVersion?: 2;
+      readonly promptSuggestions?: Effect.Effect<boolean>;
     }) => Effect.Effect<void>;
     readonly hasPendingBackgroundWork?: Effect.Effect<boolean>;
     readonly hasPendingBackgroundWorkForThread?: Effect.Effect<boolean>;
@@ -711,6 +712,7 @@ function layerTest(input: {
   readonly beforeOpen?: (input: {
     readonly providerSessionId: ProviderSessionId;
     readonly initialProviderItemIdentityVersion?: 2;
+    readonly promptSuggestions?: Effect.Effect<boolean>;
   }) => Effect.Effect<void>;
   readonly failReleaseEventWrites?: boolean;
   readonly flakyReleaseWrites?: FlakyReleaseWrites;
@@ -3977,4 +3979,57 @@ it.effect("ProviderSessionManagerV2 sends the feedback mode with every turn it s
       Effect.scoped,
     );
   }),
+);
+
+it.effect(
+  "ProviderSessionManagerV2 stops the thread's provider suggesting once a model is chosen",
+  () =>
+    Effect.gen(function* () {
+      const state = yield* Ref.make(emptyState);
+      const suggesting: Array<Effect.Effect<boolean>> = [];
+      const layerSettings = ServerSettings.layerTest({ promptSuggestionsEnabled: true });
+      yield* Effect.gen(function* () {
+        const eventSink = yield* EventSink.EventSinkV2;
+        const idAllocator = yield* IdAllocator.IdAllocatorV2;
+        const manager = yield* ProviderSessionManager.ProviderSessionManagerV2;
+        const settings = yield* ServerSettings.ServerSettingsService;
+        const threadId = ThreadId.make("thread-provider-session-manager-suggestion-model");
+        yield* eventSink.write({
+          events: [
+            yield* makeThreadCreatedEvent({ idAllocator, threadId, now: yield* DateTime.now }),
+          ],
+        });
+        yield* manager.open({
+          threadId,
+          providerSessionId: idAllocator.derive.providerSession({
+            providerInstanceId: modelSelection.instanceId,
+          }),
+          modelSelection,
+          runtimePolicy,
+        });
+        const providerSuggests = suggesting[0]!;
+
+        assert.isTrue(yield* providerSuggests);
+        yield* settings.updateSettings({ promptSuggestionModelSelection: modelSelection });
+        assert.isFalse(yield* providerSuggests);
+        yield* settings.updateSettings({ promptSuggestionModelSelection: null });
+        assert.isTrue(yield* providerSuggests);
+      }).pipe(
+        Effect.provide(
+          Layer.merge(
+            layerSettings,
+            layerTest({
+              state,
+              beforeOpen: (input) =>
+                Effect.sync(() => {
+                  if (input.promptSuggestions !== undefined)
+                    suggesting.push(input.promptSuggestions);
+                }),
+              serverSettingsLayer: layerSettings,
+            }),
+          ),
+        ),
+        Effect.scoped,
+      );
+    }),
 );

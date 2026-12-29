@@ -409,7 +409,8 @@ export function makeManagedProviders(
         providerInstances[instanceId] = overlayInstance(instance, rule, variableKey);
       }
     }
-    // A cleared selection falls back to the text generation model, which is resolved afterwards.
+    // A cleared selection falls back to the text generation model, which is resolved afterwards,
+    // or for prompt suggestions to the thread's own provider.
     const result: ServerSettings = {
       ...settings,
       providerInstances: providerInstances as ServerSettings["providerInstances"],
@@ -429,6 +430,12 @@ export function makeManagedProviders(
         settings.speechPostProcessingModelSelection,
       )
         ? settings.speechPostProcessingModelSelection
+        : null,
+      promptSuggestionModelSelection: allowedSelection(
+        settings,
+        settings.promptSuggestionModelSelection,
+      )
+        ? settings.promptSuggestionModelSelection
         : null,
     };
     cache.set(settings, result);

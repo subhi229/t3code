@@ -1188,6 +1188,13 @@ const SETTINGS_ROWS = [
     ],
   },
   {
+    id: "prompt-suggestion-model",
+    title: msg("Suggestion model"),
+    to: "/settings/threads",
+    scope: "environment-defaults",
+    searchTerms: [msg("suggest next prompt provider model cheaper usage cost tab complete")],
+  },
+  {
     id: "thread-title-instructions",
     title: msg("Thread title instructions"),
     to: "/settings/threads",
@@ -1891,6 +1898,7 @@ const SETTINGS_SUBSECTIONS = {
     rows: [
       "text-generation-model",
       "prompt-suggestions",
+      "prompt-suggestion-model",
       "thread-title-instructions",
       "response-streaming",
     ],

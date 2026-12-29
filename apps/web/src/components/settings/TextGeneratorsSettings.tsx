@@ -189,7 +189,7 @@ export function TextGeneratorsSettings({
           name={removing.name}
           description={
             <T>
-              Anything set to use it falls back to the text generation model. Any key stored on{" "}
+              Anything set to use it goes back to its default model. Any key stored on{" "}
               <Var>{environmentLabel}</Var> is deleted.
             </T>
           }
@@ -211,6 +211,7 @@ const TASKS = [
     label: msg("Commit messages, pull requests, and branch names"),
   },
   { key: "speechPostProcessingModelSelection", label: msg("Voice transcript cleanup") },
+  { key: "promptSuggestionModelSelection", label: msg("Suggested next prompts") },
 ] as const;
 
 /**

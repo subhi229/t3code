@@ -176,7 +176,7 @@ it.effect.each(PREFLIGHT_PRIMARY_STATES)("text generation preflight: %s", (prima
         orchestrationAdapter: makeTestOrchestrationAdapter(instanceId, driver),
         textGeneration: makeRecordingTextGeneration(
           calls,
-          JSON.stringify({ title: "Generated title" }),
+          JSON.stringify({ title: "Generated title", suggestion: "Run the tests" }),
         ),
       };
     });
@@ -215,6 +215,20 @@ it.effect.each(PREFLIGHT_PRIMARY_STATES)("text generation preflight: %s", (prima
         ).pipe(Layer.provideMerge(settingsLayer)),
       ),
     );
+    // The person chose where the conversation goes, so a suggestion never moves to another model.
+    const suggested = yield* service
+      .generatePromptSuggestion({
+        cwd: "/tmp",
+        message: "hello",
+        reply: "Done.",
+        modelSelection: selection,
+        projectId,
+      })
+      .pipe(Effect.exit);
+    const suggestible = primaryState === "ready" || primaryState === "pending";
+    expect(Exit.isSuccess(suggested)).toBe(suggestible);
+    expect(calls.splice(0)).toEqual(suggestible ? [selection] : []);
+
     const generated = yield* service
       .generateThreadTitle({
         cwd: "/tmp",
