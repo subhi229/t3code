@@ -76,7 +76,7 @@ export function SettingsTextGeneratorRouteScreen({
     const places = editable.map(({ environment }) => environment.label).join(", ");
     void Dialog.confirm({
       title: gt`Remove ${{ label: page.name }}?`,
-      message: gt`This deletes its API key on ${{ environments: places }}. What it writes goes back to the text generation model.`,
+      message: gt`This deletes its API key on ${{ environments: places }}. Anything set to use it goes back to its default model.`,
       confirmText: gt`Remove`,
       destructive: true,
       onConfirm: () => {

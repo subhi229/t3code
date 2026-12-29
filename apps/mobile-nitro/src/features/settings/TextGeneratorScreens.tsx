@@ -13,7 +13,6 @@ import type { ProvidersEnvironment } from "@t3tools/client-runtime/providers-mat
 import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
 import {
   buildTextGeneratorRows,
-  createTextGeneratorModelAtoms,
   hasTextGeneratorInput,
   refreshTextGeneratorModels,
   removeTextGenerator,
@@ -70,6 +69,7 @@ import { secretValueSections } from "./ProviderSecretScreens.tsx";
 import { useProviderAccounts } from "./providers.ts";
 import { ScopedSettingSwitch } from "./ScopedSettingSwitch.tsx";
 import { sheetForm, useCloseWithForm } from "./sheetForm.ts";
+import { textGeneratorModels } from "./textGenerators.ts";
 
 const useSettingsNavigation = () => useNavigation<StackNavigationProp<SettingsRoutes>>();
 
@@ -77,8 +77,6 @@ const generatorForm = sheetForm<TextGeneratorForm>("nitro:text-generator-form");
 
 // A failure's cause can hold the key, so it's shown and not logged.
 const SILENT = { reportFailure: false, reportDefect: false };
-
-const generatorModels = createTextGeneratorModelAtoms(serverEnvironment.listTextGeneratorModels);
 
 const commands: TextGeneratorCommands = {
   settings: (environmentId) =>
@@ -92,7 +90,8 @@ const commands: TextGeneratorCommands = {
     ),
   listModels: (target) =>
     runAtomCommand(appAtomRegistry, serverEnvironment.listTextGeneratorModels, target, SILENT),
-  rereadModels: (environmentId, id) => generatorModels.reread(appAtomRegistry, environmentId, id),
+  rereadModels: (environmentId, id) =>
+    textGeneratorModels.reread(appAtomRegistry, environmentId, id),
 };
 
 function TextGeneratorIcon({
@@ -362,7 +361,7 @@ export function TextGeneratorScreen() {
     const confirmed = await confirm({
       title: m(msg`Remove ${{ label: page.name }}?`),
       message: m(
-        msg`This deletes its API key on ${{ environments: places }}. What it writes goes back to the text generation model.`,
+        msg`This deletes its API key on ${{ environments: places }}. Anything set to use it goes back to its default model.`,
       ),
       confirmText: m(msg("Remove")),
       destructive: true,
@@ -506,7 +505,7 @@ export function TextGeneratorModelsScreen() {
       environment.online && config.enabled && textGeneratorLock(environment, id) === null,
   );
   const results = useAtomValue(
-    generatorModels.catalogAtom(
+    textGeneratorModels.catalogAtom(
       JSON.stringify(
         cells.map(({ environment, id, config }) =>
           textGeneratorModelsKey(environment.environmentId, id, config),

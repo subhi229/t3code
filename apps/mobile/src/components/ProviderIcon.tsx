@@ -12,6 +12,7 @@ import { useId, useState } from "react";
 export { providerInstanceNameLabel } from "@t3tools/client-runtime/state/thread-provider-instance";
 import { resolveOfficialAcpRegistryIconUrl } from "@t3tools/contracts/acpRegistry";
 import { useAppearancePreferences } from "../features/settings/appearance/AppearancePreferencesProvider";
+import { SymbolView } from "./ui/AppSymbol";
 import { AppText as Text } from "./ui/AppText";
 import {
   elevenLabsIcon,
@@ -88,6 +89,17 @@ export function ProviderIcon(props: ProviderIconProps) {
         source={require("../../assets/antigravity.png")}
         style={{ width: size, height: size }}
         contentFit="contain"
+      />
+    );
+  }
+  // Text generators on a server of one's own have no logo; the last mark below is OpenAI's.
+  if (props.provider === "ollama" || props.provider === "openaiCompatible") {
+    return (
+      <SymbolView
+        name="server.rack"
+        size={size}
+        tintColorClassName="accent-icon-muted"
+        type="monochrome"
       />
     );
   }

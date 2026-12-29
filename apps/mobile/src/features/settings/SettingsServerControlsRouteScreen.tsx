@@ -51,6 +51,7 @@ import {
   type ScopedMobileSettingsTarget,
 } from "./settings-scoped-server";
 import { PullRequestGlyph } from "../pull-requests/pullRequestGlyphs";
+import { SuggestionModelSection } from "./SuggestionModelSection";
 import { AutoSettleSettingsRows } from "./ThreadSettingsSections";
 import {
   T3_TOOLS_TITLE,
@@ -429,6 +430,14 @@ function ServerSettingsDetail(props: { readonly page: SettingsPage }) {
                     />
                   </SettingsSection>
                 )}
+                {!projectSelected && uniform("promptSuggestionsEnabled") === true ? (
+                  <SuggestionModelSection
+                    targets={displayTargets}
+                    disabled={disabledFor("promptSuggestionModelSelection")}
+                    managedReason={managed("promptSuggestionModelSelection")}
+                    write={write}
+                  />
+                ) : null}
                 <SettingsSection title={gt`Preview browser`}>
                   <SettingsSwitchRow
                     icon="globe"

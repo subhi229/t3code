@@ -191,6 +191,7 @@ const SETTINGS_SEARCH_TERMS = {
     msg("Agent browser access"),
     msg({ context: "settings search keyword" })`browser access`,
     msg({ context: "settings search keyword" })`suggest next prompt`,
+    msg("Suggestion model"),
     msg({ context: "settings search keyword" })`tab complete`,
     msg({ context: "settings search keyword" })`autocomplete`,
     msg({ context: "settings search keyword" })`auto-settle`,

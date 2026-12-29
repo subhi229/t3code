@@ -143,6 +143,7 @@ import {
   SettingsScheduledTaskNewRouteScreen,
   SettingsScheduledTaskEditRouteScreen,
 } from "./features/settings/SettingsScheduledTasksRouteScreen";
+import { SettingsSuggestionModelRouteScreen } from "./features/settings/SettingsSuggestionModelRouteScreen";
 import { SettingsTextGeneratorModelsRouteScreen } from "./features/settings/SettingsTextGeneratorModelsRouteScreen";
 import { SettingsTextGeneratorRouteScreen } from "./features/settings/SettingsTextGeneratorRouteScreen";
 import { SettingsUsageSourceRouteScreen } from "./features/settings/SettingsUsageSourceRouteScreen";
@@ -461,6 +462,10 @@ const SETTINGS_SCREENS = {
   SettingsTextGeneratorModels: createNativeStackScreen({
     screen: SettingsTextGeneratorModelsRouteScreen,
     options: SEARCH_SHEET_ROUTE,
+  }),
+  SettingsSuggestionModel: createNativeStackScreen({
+    screen: SettingsSuggestionModelRouteScreen,
+    options: THREAD_SETTINGS_ROUTE,
   }),
   SettingsVoiceModels: createNativeStackScreen({
     screen: SettingsVoiceModelsRouteScreen,

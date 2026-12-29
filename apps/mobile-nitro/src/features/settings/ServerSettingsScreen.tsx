@@ -63,6 +63,7 @@ import {
 } from "./scopedServerSettings.ts";
 import { DatabaseStorageNotice } from "./DatabaseStorageNotice.tsx";
 import { SourceControlSections } from "./SourceControlScreens.tsx";
+import { SuggestionModelSection } from "./SuggestionModelSection.tsx";
 
 export const SERVER_SETTINGS_TITLES: Record<ServerSettingsPage, string | Msg> = {
   threads: msg({ context: "settings page title" })`Threads`,
@@ -732,6 +733,14 @@ export function ServerSettingsScreen() {
                 )}
               </GroupedSection>
             )}
+            {!projectSelected && uniform("promptSuggestionsEnabled") === true ? (
+              <SuggestionModelSection
+                targets={displayTargets}
+                disabled={disabledFor("promptSuggestionModelSelection")}
+                managedReason={managed("promptSuggestionModelSelection")}
+                write={write}
+              />
+            ) : null}
             <GroupedSection title={m(msg("Preview browser"))}>
               {toggle(
                 "enableAgentBrowserAccess",

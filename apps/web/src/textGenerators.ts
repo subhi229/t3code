@@ -2,14 +2,13 @@ import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
 import { useAtomValue } from "@effect/atom-react";
 import {
   createTextGeneratorModelAtoms,
-  textGeneratorBrand,
-  textGeneratorDisplayName,
   textGeneratorModelsKey,
+  textGeneratorProvider,
 } from "@t3tools/client-runtime/text-generators";
 import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import type { ServerProvider, ServerProviderModel } from "@t3tools/contracts/server";
+import type { ServerProvider } from "@t3tools/contracts/server";
 import type {
   ServerSettings,
   TextGeneratorConfig,
@@ -23,7 +22,6 @@ import {
   type ProviderInstanceEntry,
   providerInstanceEntriesFor,
 } from "./providerInstances";
-import type { MessageResolver } from "./i18n/messages";
 import { appAtomRegistry } from "./rpc/atomRegistry";
 import { formatEnvironmentQueryError } from "./state/query";
 import { serverEnvironment } from "./state/server";
@@ -104,47 +102,6 @@ export function useTextGeneratorModels(
   );
 }
 
-function toProviderModel(model: TextGeneratorModel): ServerProviderModel {
-  return { slug: model.id, name: model.name, isCustom: false, capabilities: null };
-}
-
-/** Picker stand-in for a text generator. It never leaves the settings pickers. */
-function textGeneratorSnapshot(
-  id: ProviderInstanceId,
-  config: TextGeneratorConfig,
-  result: AsyncResult.AsyncResult<ReadonlyArray<TextGeneratorModel>, unknown>,
-  selectedModels: ReadonlyArray<string>,
-  resolve: MessageResolver,
-): ServerProvider {
-  const discovered = AsyncResult.isSuccess(result) ? result.value.map(toProviderModel) : [];
-  const missing = [...new Set(selectedModels)]
-    .filter((slug) => !discovered.some((model) => model.slug === slug))
-    .map((slug): ServerProviderModel => ({
-      slug,
-      name: slug,
-      isCustom: false,
-      capabilities: null,
-    }));
-  const failure =
-    result._tag === "Failure" ? formatEnvironmentQueryError(result.cause, resolve) : undefined;
-  return {
-    instanceId: id,
-    driver: textGeneratorBrand(config),
-    displayName: textGeneratorDisplayName(config, resolve),
-    supportsTextGeneration: true,
-    enabled: config.enabled,
-    installed: true,
-    version: null,
-    status: failure === undefined ? "ready" : "error",
-    ...(failure === undefined ? {} : { message: failure }),
-    auth: { status: "unknown" },
-    checkedAt: new Date(0).toISOString(),
-    models: [...discovered, ...missing],
-    slashCommands: [],
-    skills: [],
-  };
-}
-
 /**
  * The environment's text generation providers plus its enabled text generators, for the pickers
  * that may write text. Text generators replace a provider instance with the same id, as the
@@ -183,13 +140,11 @@ export function useTextGenerationTargets(input: {
     textGeneratorModels.catalogAtom(JSON.stringify(generators.map((generator) => generator.key))),
   );
   const generatorProviders = generators.map(({ id, config }, index) =>
-    textGeneratorSnapshot(
+    textGeneratorProvider(
       id,
       config,
       results[index] ?? AsyncResult.initial(),
-      input.selections.flatMap((selection) =>
-        selection?.instanceId === id && selection.model ? [selection.model] : [],
-      ),
+      input.selections,
       resolve,
     ),
   );

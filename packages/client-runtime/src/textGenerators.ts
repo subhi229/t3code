@@ -1,5 +1,6 @@
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { ServerProvider } from "@t3tools/contracts/server";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import type { ServerProvider, ServerProviderModel } from "@t3tools/contracts/server";
 import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import {
   type ListTextGeneratorModelsInput,
@@ -138,6 +139,52 @@ export function nextTextGeneratorId(
     id = `${base}-${suffix}`;
   }
   return ProviderInstanceId.make(id);
+}
+
+const textGeneratorModel = ({ id, name }: TextGeneratorModel): ServerProviderModel => ({
+  slug: id,
+  name,
+  isCustom: false,
+  capabilities: null,
+});
+
+/**
+ * Picker stand-in for a text generator, which keeps the models in `selections` listed while its
+ * own load. It never leaves the settings pickers.
+ */
+export function textGeneratorProvider(
+  id: ProviderInstanceId,
+  config: TextGeneratorConfig,
+  result: AsyncResult.AsyncResult<ReadonlyArray<TextGeneratorModel>, unknown>,
+  selections: ReadonlyArray<ModelSelection | null | undefined>,
+  resolve: M = mSource,
+): ServerProvider {
+  const discovered = AsyncResult.isSuccess(result) ? result.value.map(textGeneratorModel) : [];
+  const selected = new Set(
+    selections.flatMap((selection) =>
+      selection?.instanceId === id && selection.model ? [selection.model] : [],
+    ),
+  );
+  const missing = [...selected]
+    .filter((slug) => !discovered.some((model) => model.slug === slug))
+    .map((slug) => textGeneratorModel({ id: slug, name: slug }));
+  return {
+    instanceId: id,
+    driver: textGeneratorBrand(config),
+    displayName: textGeneratorDisplayName(config, resolve),
+    supportsTextGeneration: true,
+    enabled: config.enabled,
+    installed: true,
+    version: null,
+    ...(result._tag === "Failure"
+      ? { status: "error", message: modelListProblem(result.cause, resolve) }
+      : { status: "ready" }),
+    auth: { status: "unknown" },
+    checkedAt: "1970-01-01T00:00:00.000Z",
+    models: [...discovered, ...missing],
+    slashCommands: [],
+    skills: [],
+  };
 }
 
 /** What a list row says under a generator's name. */
@@ -648,6 +695,12 @@ export function createTextGeneratorModelAtoms<E>(
   };
 }
 
+const modelListProblem = (cause: Cause.Cause<unknown>, resolve: M): string =>
+  Cause.hasInterruptsOnly(cause)
+    ? resolve(msg("The connection dropped before this finished."))
+    : (errorDisplayMessage(Cause.squash(cause), resolve) ??
+      resolve(msg("The environment request failed.")));
+
 export interface TextGeneratorModelRow {
   readonly id: string;
   readonly name: string;
@@ -679,10 +732,7 @@ export function textGeneratorModelRows(
       }
     }
     if (result?._tag === "Failure") {
-      const reason = Cause.hasInterruptsOnly(result.cause)
-        ? resolve(msg("The connection dropped before this finished."))
-        : (errorDisplayMessage(Cause.squash(result.cause), resolve) ??
-          resolve(msg("The environment request failed.")));
+      const reason = modelListProblem(result.cause, resolve);
       problems.push(cells.length === 1 ? reason : `${environment.label}: ${reason}`);
     } else if (!models) loading = true;
   }
